@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>StudyFlow</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+body {
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+  background: #F7F8FA;
+  color: #1F2933;
+}
+
+#topbar {
+  height: 60px;
+  background: white;
+  border-bottom: 1px solid #E5E7EB;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+}
+
+#app {
+  display: flex;
+  height: calc(100vh - 60px);
+}
+
+#sidebar {
+  width: 70px;
+  background: white;
+  border-right: 1px solid #E5E7EB;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+#sidebar button {
+  border: none;
+  background: none;
+  font-size: 22px;
+  margin: 10px 0;
+  cursor: pointer;
+  color: #6B7280;
+}
+
+#main {
+  flex: 1;
+  padding: 25px;
+}
+
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+}
+
+.main-card {
+  grid-column: span 2;
+  background: linear-gradient(135deg, #4A90E2, #7B61FF);
+  color: white;
+}
+
+.progress {
+  height: 6px;
+  background: #E5E7EB;
+  border-radius: 10px;
+  margin-top: 5px;
+}
+
+.progress-bar {
+  height: 100%;
+  background: #4A90E2;
+  border-radius: 10px;
+}
+
+.subtle {
+  color: #6B7280;
+  font-size: 14px;
+}
+
+.motivation {
+  background: #EEF2FF;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="topbar">
+  <div>📘 StudyFlow</div>
+  <div>👤</div>
+</div>
+
+<div id="app">
+  <div id="sidebar">
+    <button>🏠</button>
+    <button>📚</button>
+  </div>
+
+  <div id="main">
+    <div class="dashboard">
+
+      <!-- MAIN -->
+      <div class="card main-card">
+        <div style="display:flex; justify-content:space-between;">
+          <div id="testName"></div>
+          <div onclick="editTest()" style="cursor:pointer;">✏️</div>
+        </div>
+
+        <h1 id="countdown"></h1>
+        <small>tot je toets</small>
+
+        <div style="margin-top:15px;">
+          🎯 Doel: <span id="goal"></span>
+        </div>
+      </div>
+
+      <!-- STREAK -->
+      <div class="card">
+        <strong>🔥 <span id="streak"></span> dagen</strong>
+        <div class="subtle">Blijf oefenen!</div>
+      </div>
+
+      <!-- LIJSTEN -->
+      <div class="card">
+        <h3>📚 Woordenlijsten</h3>
+        <div id="lists"></div>
+      </div>
+
+      <!-- LAATSTE -->
+      <div class="card">
+        <h3>🕒 Laatste oefening</h3>
+        <p id="lastPractice"></p>
+      </div>
+
+      <!-- MOTIVATIE -->
+      <div class="card motivation">
+        <h3>💬 Motivatie</h3>
+        <p id="quote"></p>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+
+// DATA
+let data = JSON.parse(localStorage.getItem("studyData")) || {
+  testName: "Frans toets",
+  testDate: "2026-04-15",
+  goal: "8.0",
+  streak: 0,
+  lastPractice: null,
+  lists: [
+    {name:"Frans H3", progress:60},
+    {name:"Engels", progress:30}
+  ]
+};
+
+// SAVE
+function save() {
+  localStorage.setItem("studyData", JSON.stringify(data));
+}
+
+// COUNTDOWN
+function updateCountdown() {
+  const now = new Date();
+  const testDate = new Date(data.testDate);
+  const diff = Math.ceil((testDate - now) / (1000 * 60 * 60 * 24));
+
+  document.getElementById("countdown").innerText =
+    diff > 0 ? diff + " dagen" : "Vandaag!";
+}
+
+// EDIT
+function editTest() {
+  const name = prompt("Naam toets:", data.testName);
+  const date = prompt("Datum (YYYY-MM-DD):", data.testDate);
+  const goal = prompt("Doel cijfer:", data.goal);
+
+  if(name) data.testName = name;
+  if(date) data.testDate = date;
+  if(goal) data.goal = goal;
+
+  save();
+  render();
+}
+
+// RENDER
+function render() {
+  document.getElementById("testName").innerText = data.testName;
+  document.getElementById("goal").innerText = data.goal;
+  document.getElementById("streak").innerText = data.streak;
+
+  document.getElementById("lastPractice").innerText =
+    data.lastPractice ? data.lastPractice : "Nog niet geoefend";
+
+  // LISTS
+  const listDiv = document.getElementById("lists");
+  listDiv.innerHTML = "";
+
+  data.lists.forEach(l => {
+    listDiv.innerHTML += `
+      <div>
+        ${l.name} (${l.progress}%)
+        <div class="progress">
+          <div class="progress-bar" style="width:${l.progress}%"></div>
+        </div>
+      </div>
+    `;
+  });
+
+  // MOTIVATIE
+  const quotes = [
+    "Je bent goed bezig 🔥",
+    "Blijf gaan!",
+    "Elke dag telt",
+    "Kleine stappen = groot resultaat"
+  ];
+  document.getElementById("quote").innerText =
+    quotes[Math.floor(Math.random() * quotes.length)];
+
+  updateCountdown();
+}
+
+// STREAK UPDATE (1x per dag)
+function updateStreak() {
+  const today = new Date().toDateString();
+
+  if(data.lastPractice !== today) {
+    data.streak++;
+    data.lastPractice = today;
+    save();
+  }
+}
+
+// INIT
+updateStreak();
+render();
+
+</script>
+
+</body>
+</html>
